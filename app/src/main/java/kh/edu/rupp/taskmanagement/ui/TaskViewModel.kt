@@ -57,13 +57,33 @@ class TaskViewModel : ViewModel() {
     fun find(taskId: String?): Task? = currentTasks().firstOrNull { it.id == taskId }
 
     fun toggle(task: Task) {
-        val changed = task.copy(isDone = !task.isDone)
-        show(currentTasks().map { if (it.id == task.id) changed else it })
+        val before = uiState
+        viewModelScope.launch {
+            uiState = TaskUiState.Loading
+            try {
+                repository.updateTask(task.copy(isDone = !task.isDone))
+                load()
+            } catch (e: Exception) {
+                // the list comes back as it was, so the user never sees a change that did not happen
+                uiState = before
+                message = R.string.error_save
+            }
+        }
     }
 
     fun delete(task: Task) {
-        show(currentTasks().filter { it.id != task.id })
-        message = R.string.task_deleted
+        val before = uiState
+        viewModelScope.launch {
+            uiState = TaskUiState.Loading
+            try {
+                repository.deleteTask(task)
+                message = R.string.task_deleted
+                load()
+            } catch (e: Exception) {
+                uiState = before
+                message = R.string.error_save
+            }
+        }
     }
 
     // one function for both jobs: an id that is already here is an edit, anything else is new
@@ -74,30 +94,39 @@ class TaskViewModel : ViewModel() {
         dueDate: LocalDate,
         priority: Priority
     ) {
-        val tasks = currentTasks()
-        val old = tasks.firstOrNull { it.id == taskId }
-        if (old != null) {
-            val edited = old.copy(
-                title = title,
-                description = description,
-                dueDate = dueDate,
-                priority = priority
-            )
-            show(tasks.map { if (it.id == old.id) edited else it })
-        } else {
-            lastNumber += 1
-            val task = Task(
-                id = "t$lastNumber",
-                title = title,
-                description = description,
-                dueDate = dueDate,
-                priority = priority,
-                isDone = false
-            )
-            // the newest task goes on top, where the user is already looking
-            show(listOf(task) + tasks)
+        val old = find(taskId)
+        val before = uiState
+        viewModelScope.launch {
+            uiState = TaskUiState.Loading
+            try {
+                if (old != null) {
+                    val edited = old.copy(
+                        title = title,
+                        description = description,
+                        dueDate = dueDate,
+                        priority = priority
+                    )
+                    repository.updateTask(edited)
+                } else {
+                    // the app makes the id, so a task keeps the same one on the phone and on the server
+                    lastNumber += 1
+                    val task = Task(
+                        id = "t$lastNumber",
+                        title = title,
+                        description = description,
+                        dueDate = dueDate,
+                        priority = priority,
+                        isDone = false
+                    )
+                    repository.addTask(task)
+                }
+                message = R.string.task_saved
+                load()
+            } catch (e: Exception) {
+                uiState = before
+                message = R.string.error_save
+            }
         }
-        message = R.string.task_saved
     }
 
     fun messageShown() {
