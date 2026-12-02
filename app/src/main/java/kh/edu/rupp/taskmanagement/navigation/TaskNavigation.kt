@@ -38,11 +38,13 @@ import kh.edu.rupp.taskmanagement.ui.components.LoadingView
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun TaskNavigation() {
-    // saved across a rotation, because every key on it is @Serializable
-    val backStack = rememberNavBackStack(Login)
     // one for the whole activity, so every entry reads the same list and it outlives a rotation
     val taskViewModel: TaskViewModel = viewModel()
     val loginViewModel: LoginViewModel = viewModel()
+    // the first key counts only once: after a rotation the saved stack wins
+    val firstKey = if (loginViewModel.isSignedIn) TaskList else Login
+    // saved across a rotation, because every key on it is @Serializable
+    val backStack = rememberNavBackStack(firstKey)
     // the move happens once, when Firebase says yes, and only from the login screen
     LaunchedEffect(loginViewModel.uiState) {
         if (loginViewModel.uiState == LoginUiState.SignedIn && backStack.lastOrNull() == Login) {
