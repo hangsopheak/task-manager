@@ -4,4 +4,6 @@
     <string name="priority_low">ទាប</string>
     <string name="priority_medium">មធ្យម</string>
     <string name="priority_high">ខ្ពស់</string>
+    <string name="error_no_connection">គ្មានការតភ្ជាប់។ សូមចុច ព្យាយាមម្ដងទៀត។</string>
+    <string name="error_server">ម៉ាស៊ីនមេមានបញ្ហា។ សូមចុច ព្យាយាមម្ដងទៀត។</string>
 </resources>
