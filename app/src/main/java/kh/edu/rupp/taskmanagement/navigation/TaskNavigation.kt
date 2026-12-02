@@ -134,7 +134,16 @@ fun TaskNavigation() {
             }
             // a child of Tasks, not a tab: it is not drawn in AppScaffold, so it covers the bar
             entry<Settings>(metadata = CHILD_SLIDE) {
-                SettingsScreen(onBack = { backStack.removeLastOrNull() })
+                SettingsScreen(
+                    email = loginViewModel.email,
+                    onSignOut = {
+                        loginViewModel.signOut()
+                        // two calls in one click, so the display never sees an empty stack
+                        backStack.clear()
+                        backStack.add(Login)
+                    },
+                    onBack = { backStack.removeLastOrNull() }
+                )
             }
             // the form is a child too, with no pane of its own, so it covers the whole window
             entry<AddTask>(metadata = CHILD_SLIDE) { key ->
