@@ -47,7 +47,7 @@
     <string name="login_show_password">Show password</string>
     <string name="login_hide_password">Hide password</string>
     <string name="login_sign_in">Sign in</string>
-    <string name="login_create_account">Create account</string>
+    <string name="login_create_account">Create demo account</string>
     <string name="tab_tasks">Tasks</string>
     <string name="tab_calendar">Calendar</string>
     <string name="tab_stats">Stats</string>
@@ -76,4 +76,10 @@
     <string name="error_load_title">Could not load tasks</string>
     <string name="retry">Retry</string>
     <string name="error_save">Could not save. Check your connection.</string>
+    <string name="login_signing_in">Signing in</string>
+    <string name="auth_weak_password">Use at least six characters.</string>
+    <string name="auth_wrong_credentials">Wrong email or password.</string>
+    <string name="auth_account_exists">That email already has an account.</string>
+    <string name="auth_no_connection">No connection. Check your network.</string>
+    <string name="auth_other">Something went wrong. Please try again.</string>
 </resources>
