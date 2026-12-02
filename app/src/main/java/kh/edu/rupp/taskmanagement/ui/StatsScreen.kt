@@ -29,65 +29,83 @@ import androidx.compose.ui.unit.dp
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
+import kh.edu.rupp.taskmanagement.ui.components.ErrorView
+import kh.edu.rupp.taskmanagement.ui.components.LoadingView
 import kh.edu.rupp.taskmanagement.ui.components.PriorityBar
 import kh.edu.rupp.taskmanagement.ui.components.StatTile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(tasks: List<Task>, modifier: Modifier = Modifier) {
-    // every number here is worked out from the one task list, so nothing can fall behind
-    val doneCount by remember { derivedStateOf { tasks.count { it.isDone } } }
-    val priorityCounts by remember {
-        derivedStateOf { tasks.groupingBy { it.priority }.eachCount() }
-    }
-    val nextTask by remember {
-        derivedStateOf { tasks.filter { !it.isDone }.minByOrNull { it.dueDate } }
-    }
+fun StatsScreen(uiState: TaskUiState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.stats_title)) })
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
+        Box(
+            Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(tasks.size, stringResource(R.string.stats_total), Modifier.weight(1f))
-                StatTile(doneCount, stringResource(R.string.stats_done), Modifier.weight(1f))
-                StatTile(
-                    tasks.size - doneCount,
-                    stringResource(R.string.stats_active),
-                    Modifier.weight(1f)
-                )
+            when (uiState) {
+                TaskUiState.Loading -> LoadingView()
+                is TaskUiState.Error -> ErrorView(uiState.message, onRetry)
+                // no tasks is still an answer, so every number shows as zero
+                TaskUiState.Empty -> StatsContent(emptyList())
+                is TaskUiState.Success -> StatsContent(uiState.tasks)
             }
-            Spacer(Modifier.height(8.dp))
-            SectionLabel(stringResource(R.string.stats_by_priority))
-            PriorityBar(
-                label = priorityLabel(Priority.HIGH),
-                fraction = share(priorityCounts[Priority.HIGH], tasks.size),
-                color = MaterialTheme.colorScheme.primary
+        }
+    }
+}
+
+@Composable
+private fun StatsContent(tasks: List<Task>) {
+    // every number here is worked out from the one task list, so nothing can fall behind
+    val doneCount by remember(tasks) { derivedStateOf { tasks.count { it.isDone } } }
+    val priorityCounts by remember(tasks) {
+        derivedStateOf { tasks.groupingBy { it.priority }.eachCount() }
+    }
+    val nextTask by remember(tasks) {
+        derivedStateOf { tasks.filter { !it.isDone }.minByOrNull { it.dueDate } }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(tasks.size, stringResource(R.string.stats_total), Modifier.weight(1f))
+            StatTile(doneCount, stringResource(R.string.stats_done), Modifier.weight(1f))
+            StatTile(
+                tasks.size - doneCount,
+                stringResource(R.string.stats_active),
+                Modifier.weight(1f)
             )
-            PriorityBar(
-                label = priorityLabel(Priority.MEDIUM),
-                fraction = share(priorityCounts[Priority.MEDIUM], tasks.size),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            )
-            PriorityBar(
-                label = priorityLabel(Priority.LOW),
-                fraction = share(priorityCounts[Priority.LOW], tasks.size),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            )
-            Spacer(Modifier.height(8.dp))
-            val next = nextTask
-            if (next != null) {
-                SectionLabel(stringResource(R.string.stats_next_due))
-                NextDueCard(next)
-            }
+        }
+        Spacer(Modifier.height(8.dp))
+        SectionLabel(stringResource(R.string.stats_by_priority))
+        PriorityBar(
+            label = priorityLabel(Priority.HIGH),
+            fraction = share(priorityCounts[Priority.HIGH], tasks.size),
+            color = MaterialTheme.colorScheme.primary
+        )
+        PriorityBar(
+            label = priorityLabel(Priority.MEDIUM),
+            fraction = share(priorityCounts[Priority.MEDIUM], tasks.size),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        )
+        PriorityBar(
+            label = priorityLabel(Priority.LOW),
+            fraction = share(priorityCounts[Priority.LOW], tasks.size),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        )
+        Spacer(Modifier.height(8.dp))
+        val next = nextTask
+        if (next != null) {
+            SectionLabel(stringResource(R.string.stats_next_due))
+            NextDueCard(next)
         }
     }
 }

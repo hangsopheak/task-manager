@@ -7,15 +7,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.TaskRepository
+import kh.edu.rupp.taskmanagement.model.Priority
+import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.LocalDate
 
 class TaskViewModel : ViewModel() {
     private val repository = TaskRepository(RetrofitClient.api)
 
     var uiState by mutableStateOf<TaskUiState>(TaskUiState.Loading)
         private set
+
+    // the one sentence to show the user, kept as a string id so it can be translated
+    var message by mutableStateOf<Int?>(null)
+        private set
+
+    // the highest id number seen in this run, so an id is never handed out twice, even after a delete
+    private var lastNumber = 0
 
     init {
         load()
@@ -25,15 +35,80 @@ class TaskViewModel : ViewModel() {
         viewModelScope.launch {
             // every call to the server shows the spinner, so the user can see the app is waiting
             uiState = TaskUiState.Loading
-            uiState = try {
+            try {
                 val tasks = repository.getTasks()
-                if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
+                lastNumber = maxOf(lastNumber, highestNumber(tasks))
+                show(tasks)
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
-                TaskUiState.Error(R.string.error_no_connection)
+                uiState = TaskUiState.Error(R.string.error_no_connection)
             } catch (e: Exception) {
-                TaskUiState.Error(R.string.error_server)
+                uiState = TaskUiState.Error(R.string.error_server)
             }
         }
     }
+
+    // the tasks on screen now, or none while loading or after an error
+    fun currentTasks(): List<Task> {
+        val state = uiState
+        return if (state is TaskUiState.Success) state.tasks else emptyList()
+    }
+
+    fun find(taskId: String?): Task? = currentTasks().firstOrNull { it.id == taskId }
+
+    fun toggle(task: Task) {
+        val changed = task.copy(isDone = !task.isDone)
+        show(currentTasks().map { if (it.id == task.id) changed else it })
+    }
+
+    fun delete(task: Task) {
+        show(currentTasks().filter { it.id != task.id })
+        message = R.string.task_deleted
+    }
+
+    // one function for both jobs: an id that is already here is an edit, anything else is new
+    fun save(
+        taskId: String?,
+        title: String,
+        description: String,
+        dueDate: LocalDate,
+        priority: Priority
+    ) {
+        val tasks = currentTasks()
+        val old = tasks.firstOrNull { it.id == taskId }
+        if (old != null) {
+            val edited = old.copy(
+                title = title,
+                description = description,
+                dueDate = dueDate,
+                priority = priority
+            )
+            show(tasks.map { if (it.id == old.id) edited else it })
+        } else {
+            lastNumber += 1
+            val task = Task(
+                id = "t$lastNumber",
+                title = title,
+                description = description,
+                dueDate = dueDate,
+                priority = priority,
+                isDone = false
+            )
+            // the newest task goes on top, where the user is already looking
+            show(listOf(task) + tasks)
+        }
+        message = R.string.task_saved
+    }
+
+    fun messageShown() {
+        message = null
+    }
+
+    private fun show(tasks: List<Task>) {
+        uiState = if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
+    }
+
+    // "t12" gives 12, and an id the app did not make gives 0
+    private fun highestNumber(tasks: List<Task>): Int =
+        tasks.maxOfOrNull { it.id.removePrefix("t").toIntOrNull() ?: 0 } ?: 0
 }

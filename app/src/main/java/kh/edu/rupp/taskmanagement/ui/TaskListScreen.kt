@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -39,13 +41,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.model.Task
+import kh.edu.rupp.taskmanagement.ui.components.EmptyView
+import kh.edu.rupp.taskmanagement.ui.components.ErrorView
 import kh.edu.rupp.taskmanagement.ui.components.FilterChipRow
+import kh.edu.rupp.taskmanagement.ui.components.LoadingView
 import kh.edu.rupp.taskmanagement.ui.components.MessageBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskListScreen(
-    tasks: List<Task>,
+    uiState: TaskUiState,
+    onRetry: () -> Unit,
     onToggle: (Task) -> Unit,
     onAdd: () -> Unit,
     onTaskClick: (String) -> Unit,
@@ -54,21 +60,9 @@ fun TaskListScreen(
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // kept above the when, so the filter and the scroll position survive the spinner
     var selectedFilter by rememberSaveable { mutableStateOf(TaskFilter.ALL) }
-    // the counts and the visible rows are worked out from the list, never stored beside it
-    val doneCount = tasks.count { it.isDone }
-    val filterCounts = mapOf(
-        TaskFilter.ALL to tasks.size,
-        TaskFilter.ACTIVE to tasks.size - doneCount,
-        TaskFilter.DONE to doneCount
-    )
-    val visibleTasks = when (selectedFilter) {
-        TaskFilter.ALL -> tasks
-        TaskFilter.ACTIVE -> tasks.filter { !it.isDone }
-        TaskFilter.DONE -> tasks.filter { it.isDone }
-    }
-    // the list changes on every tick, but this answer flips only at the last one
-    val allDone by remember { derivedStateOf { tasks.isNotEmpty() && tasks.all { it.isDone } } }
+    val listState = rememberLazyListState()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -87,11 +81,14 @@ fun TaskListScreen(
         },
         // in the scaffold's own slot, so the scaffold moves it out of the way of the message
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAdd,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text("+", style = MaterialTheme.typography.headlineSmall)
+            // a task can be added to a list or to an empty one, but not before the list has come
+            if (uiState is TaskUiState.Success || uiState is TaskUiState.Empty) {
+                FloatingActionButton(
+                    onClick = onAdd,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text("+", style = MaterialTheme.typography.headlineSmall)
+                }
             }
         },
         snackbarHost = { MessageBar(message, onDismiss = onMessageShown) }
@@ -101,66 +98,107 @@ fun TaskListScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            Column(Modifier.fillMaxSize()) {
+            when (uiState) {
+                TaskUiState.Loading -> LoadingView()
+                is TaskUiState.Error -> ErrorView(uiState.message, onRetry)
+                TaskUiState.Empty -> EmptyView()
+                is TaskUiState.Success -> TaskListContent(
+                    tasks = uiState.tasks,
+                    selectedFilter = selectedFilter,
+                    onSelectFilter = { selectedFilter = it },
+                    listState = listState,
+                    onToggle = onToggle,
+                    onTaskClick = onTaskClick
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskListContent(
+    tasks: List<Task>,
+    selectedFilter: TaskFilter,
+    onSelectFilter: (TaskFilter) -> Unit,
+    listState: LazyListState,
+    onToggle: (Task) -> Unit,
+    onTaskClick: (String) -> Unit
+) {
+    // the counts and the visible rows are worked out from the list, never stored beside it
+    val doneCount = tasks.count { it.isDone }
+    val filterCounts = mapOf(
+        TaskFilter.ALL to tasks.size,
+        TaskFilter.ACTIVE to tasks.size - doneCount,
+        TaskFilter.DONE to doneCount
+    )
+    val visibleTasks = when (selectedFilter) {
+        TaskFilter.ALL -> tasks
+        TaskFilter.ACTIVE -> tasks.filter { !it.isDone }
+        TaskFilter.DONE -> tasks.filter { it.isDone }
+    }
+    // the list changes on every tick, but this answer flips only at the last one
+    val allDone by remember(tasks) {
+        derivedStateOf { tasks.isNotEmpty() && tasks.all { it.isDone } }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            stringResource(R.string.tasks_done_count, doneCount, tasks.size),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(
+                horizontal = dimensionResource(R.dimen.list_padding),
+                vertical = dimensionResource(R.dimen.list_spacing)
+            )
+        )
+        // a bouncy pop makes finishing the list feel like an achievement, and the list moves
+        // down smoothly instead of jumping
+        AnimatedVisibility(
+            visible = allDone,
+            enter = expandVertically(tween(ALL_DONE_MILLIS)) +
+                fadeIn(tween(ALL_DONE_MILLIS)) +
+                scaleIn(
+                    initialScale = 0.2f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioHighBouncy,
+                        stiffness = Spring.StiffnessLow
+                    )
+                ),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.list_padding))
+            ) {
                 Text(
-                    stringResource(R.string.tasks_done_count, doneCount, tasks.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.tasks_all_done),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(
-                        horizontal = dimensionResource(R.dimen.list_padding),
-                        vertical = dimensionResource(R.dimen.list_spacing)
+                        horizontal = dimensionResource(R.dimen.card_padding_horizontal),
+                        vertical = dimensionResource(R.dimen.card_padding_vertical)
                     )
                 )
-                // a bouncy pop makes finishing the list feel like an achievement, and the list moves
-                // down smoothly instead of jumping
-                AnimatedVisibility(
-                    visible = allDone,
-                    enter = expandVertically(tween(ALL_DONE_MILLIS)) +
-                        fadeIn(tween(ALL_DONE_MILLIS)) +
-                        scaleIn(
-                            initialScale = 0.2f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioHighBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        ),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.list_padding))
-                    ) {
-                        Text(
-                            stringResource(R.string.tasks_all_done),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(
-                                horizontal = dimensionResource(R.dimen.card_padding_horizontal),
-                                vertical = dimensionResource(R.dimen.card_padding_vertical)
-                            )
-                        )
-                    }
-                }
-                FilterChipRow(
-                    selected = selectedFilter,
-                    counts = filterCounts,
-                    onSelect = { selectedFilter = it }
+            }
+        }
+        FilterChipRow(
+            selected = selectedFilter,
+            counts = filterCounts,
+            onSelect = onSelectFilter
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            state = listState,
+            contentPadding = PaddingValues(dimensionResource(R.dimen.list_padding)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.list_spacing))
+        ) {
+            items(visibleTasks) { task ->
+                TaskItem(
+                    task = task,
+                    isDone = task.isDone,
+                    onToggle = { onToggle(task) },
+                    onClick = { onTaskClick(task.id) }
                 )
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(dimensionResource(R.dimen.list_padding)),
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.list_spacing))
-                ) {
-                    items(visibleTasks) { task ->
-                        TaskItem(
-                            task = task,
-                            isDone = task.isDone,
-                            onToggle = { onToggle(task) },
-                            onClick = { onTaskClick(task.id) }
-                        )
-                    }
-                }
             }
         }
     }

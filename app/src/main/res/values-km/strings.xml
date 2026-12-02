@@ -6,4 +6,9 @@
     <string name="priority_high">ខ្ពស់</string>
     <string name="error_no_connection">គ្មានការតភ្ជាប់។ សូមចុច ព្យាយាមម្ដងទៀត។</string>
     <string name="error_server">ម៉ាស៊ីនមេមានបញ្ហា។ សូមចុច ព្យាយាមម្ដងទៀត។</string>
+    <string name="loading_tasks">កំពុងផ្ទុកកិច្ចការ</string>
+    <string name="empty_title">មិនទាន់មានកិច្ចការនៅឡើយទេ។</string>
+    <string name="empty_hint">ចុចសញ្ញាបូក ដើម្បីបន្ថែមមួយ។</string>
+    <string name="error_load_title">មិនអាចផ្ទុកកិច្ចការបានទេ</string>
+    <string name="retry">ព្យាយាមម្ដងទៀត</string>
 </resources>
