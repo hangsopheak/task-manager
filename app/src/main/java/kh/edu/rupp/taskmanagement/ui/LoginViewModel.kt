@@ -14,6 +14,10 @@ class LoginViewModel : ViewModel() {
     var uiState by mutableStateOf<LoginUiState>(LoginUiState.Idle)
         private set
 
+    // asked each time, not kept: Firebase remembers the user, not the app
+    val isSignedIn: Boolean
+        get() = repository.isSignedIn
+
     fun signIn(email: String, password: String) {
         viewModelScope.launch {
             uiState = LoginUiState.Submitting
