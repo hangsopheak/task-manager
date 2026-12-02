@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "300241293600",
+    "project_id": "task-manager-demo-d9a8e",
+    "storage_bucket": "task-manager-demo-d9a8e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:300241293600:android:a72d188f22a4fcf7408745",
+        "android_client_info": {
+          "package_name": "kh.edu.rupp.taskmanagement"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFgQj-Wg1d913NjMJdNLKlXzfOkHCZ52k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
