@@ -10,6 +10,7 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -20,6 +21,8 @@ import androidx.navigation3.ui.NavDisplay
 import kh.edu.rupp.taskmanagement.ui.AppScaffold
 import kh.edu.rupp.taskmanagement.ui.CalendarScreen
 import kh.edu.rupp.taskmanagement.ui.LoginScreen
+import kh.edu.rupp.taskmanagement.ui.LoginUiState
+import kh.edu.rupp.taskmanagement.ui.LoginViewModel
 import kh.edu.rupp.taskmanagement.ui.NoTaskOpen
 import kh.edu.rupp.taskmanagement.ui.SettingsScreen
 import kh.edu.rupp.taskmanagement.ui.StatsScreen
@@ -39,6 +42,13 @@ fun TaskNavigation() {
     val backStack = rememberNavBackStack(Login)
     // one for the whole activity, so every entry reads the same list and it outlives a rotation
     val taskViewModel: TaskViewModel = viewModel()
+    val loginViewModel: LoginViewModel = viewModel()
+    // the move happens once, when Firebase says yes, and only from the login screen
+    LaunchedEffect(loginViewModel.uiState) {
+        if (loginViewModel.uiState == LoginUiState.SignedIn && backStack.lastOrNull() == Login) {
+            signIn(backStack)
+        }
+    }
     // on a wide window it shows a list entry and a detail entry side by side as one scene
     val listDetail = rememberListDetailSceneStrategy<NavKey>(
         // Back closes the open task, the same as Up, instead of leaving both panes at once
@@ -52,11 +62,11 @@ fun TaskNavigation() {
         transitionSpec = { fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS)) },
         popTransitionSpec = { fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS)) },
         entryProvider = entryProvider {
-            // nothing is checked yet, so both buttons do the one thing they can do
             entry<Login> {
                 LoginScreen(
-                    onSignIn = { signIn(backStack) },
-                    onCreateAccount = { signIn(backStack) }
+                    uiState = loginViewModel.uiState,
+                    onSignIn = { email, password -> loginViewModel.signIn(email, password) },
+                    onCreateAccount = { email, password -> loginViewModel.createAccount(email, password) }
                 )
             }
             // the three tabs draw their screen inside AppScaffold, so only they show the bar

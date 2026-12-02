@@ -76,4 +76,10 @@
     <string name="error_load_title">Could not load tasks</string>
     <string name="retry">Retry</string>
     <string name="error_save">Could not save. Check your connection.</string>
+    <string name="login_signing_in">Signing in</string>
+    <string name="auth_weak_password">Use at least six characters.</string>
+    <string name="auth_wrong_credentials">Wrong email or password.</string>
+    <string name="auth_account_exists">That email already has an account.</string>
+    <string name="auth_no_connection">No connection. Check your network.</string>
+    <string name="auth_other">Something went wrong. Please try again.</string>
 </resources>

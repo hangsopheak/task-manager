@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,17 +37,20 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kh.edu.rupp.taskmanagement.R
+import kh.edu.rupp.taskmanagement.auth.AuthError
 import kh.edu.rupp.taskmanagement.ui.form.LoginFormState
 import kh.edu.rupp.taskmanagement.ui.form.MIN_PASSWORD_LENGTH
 import kh.edu.rupp.taskmanagement.ui.theme.TaskManagerTheme
 
 @Composable
 fun LoginScreen(
-    onSignIn: () -> Unit,
-    onCreateAccount: () -> Unit,
+    uiState: LoginUiState,
+    onSignIn: (String, String) -> Unit,
+    onCreateAccount: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val form = remember { LoginFormState() }
+    val isSubmitting = uiState is LoginUiState.Submitting
     Column(
         // this screen sits outside AppScaffold, so it clears the system bars itself
         modifier = modifier
@@ -134,20 +139,39 @@ fun LoginScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (uiState is LoginUiState.Error) {
+                Text(
+                    stringResource(errorText(uiState.error)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Button(
-                onClick = onSignIn,
+                // a second tap while waiting would send the same request twice
+                onClick = { if (!isSubmitting) onSignIn(form.email, form.password) },
                 enabled = form.isValid,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
-                Text(stringResource(R.string.login_sign_in))
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.login_signing_in))
+                } else {
+                    Text(stringResource(R.string.login_sign_in))
+                }
             }
             // a new account needs the same two answers, so it waits for the same rules
             TextButton(
-                onClick = onCreateAccount,
-                enabled = form.isValid,
+                onClick = { onCreateAccount(form.email, form.password) },
+                enabled = form.isValid && !isSubmitting,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -159,10 +183,19 @@ fun LoginScreen(
     }
 }
 
+// the screen owns the wording, one sentence for each thing that can go wrong
+private fun errorText(error: AuthError): Int = when (error) {
+    AuthError.WEAK_PASSWORD -> R.string.auth_weak_password
+    AuthError.WRONG_CREDENTIALS -> R.string.auth_wrong_credentials
+    AuthError.ACCOUNT_EXISTS -> R.string.auth_account_exists
+    AuthError.NO_CONNECTION -> R.string.auth_no_connection
+    AuthError.OTHER -> R.string.auth_other
+}
+
 @Preview(showBackground = true)
 @Composable
 fun LoginScreenPreview() {
     TaskManagerTheme {
-        LoginScreen(onSignIn = {}, onCreateAccount = {})
+        LoginScreen(LoginUiState.Idle, onSignIn = { _, _ -> }, onCreateAccount = { _, _ -> })
     }
 }
