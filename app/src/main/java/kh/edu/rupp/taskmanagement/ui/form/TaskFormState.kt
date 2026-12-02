@@ -12,8 +12,8 @@ class TaskFormState(task: Task?, private val otherTitles: List<String>) {
     var title by mutableStateOf(task?.title ?: "")
     var description by mutableStateOf(task?.description ?: "")
     var priority by mutableStateOf(task?.priority ?: Priority.MEDIUM)
-    // a fixed date, never today, so the empty form reads the same in any year
-    var dueDate by mutableStateOf(task?.dueDate ?: LocalDate.of(2025, 9, 12))
+    // a saved task is real data now, so a new one starts on today's date
+    var dueDate by mutableStateOf(task?.dueDate ?: LocalDate.now())
 
     // nothing keeps a record of whether the form is valid: it is worked out from the values
     val isTitleValid: Boolean
