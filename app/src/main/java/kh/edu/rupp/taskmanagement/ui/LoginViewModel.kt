@@ -18,6 +18,9 @@ class LoginViewModel : ViewModel() {
     val isSignedIn: Boolean
         get() = repository.isSignedIn
 
+    val email: String?
+        get() = repository.email
+
     fun signIn(email: String, password: String) {
         viewModelScope.launch {
             uiState = LoginUiState.Submitting
@@ -32,5 +35,11 @@ class LoginViewModel : ViewModel() {
             val error = repository.createAccount(email, password)
             uiState = if (error == null) LoginUiState.SignedIn else LoginUiState.Error(error)
         }
+    }
+
+    // back to Idle, so the login screen opens with working buttons, not a spinner
+    fun signOut() {
+        repository.signOut()
+        uiState = LoginUiState.Idle
     }
 }

@@ -82,4 +82,6 @@
     <string name="auth_account_exists">That email already has an account.</string>
     <string name="auth_no_connection">No connection. Check your network.</string>
     <string name="auth_other">Something went wrong. Please try again.</string>
+    <string name="settings_signed_in_with">signed in with Firebase</string>
+    <string name="sign_out">Sign out</string>
 </resources>

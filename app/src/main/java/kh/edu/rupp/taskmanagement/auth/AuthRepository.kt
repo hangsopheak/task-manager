@@ -20,6 +20,9 @@ class AuthRepository {
     val isSignedIn: Boolean
         get() = auth.currentUser != null
 
+    val email: String?
+        get() = auth.currentUser?.email
+
     // null means the call worked
     suspend fun signIn(email: String, password: String): AuthError? =
         attempt(auth.signInWithEmailAndPassword(email, password))
