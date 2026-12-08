@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -30,6 +32,8 @@ import kh.edu.rupp.taskmanagement.ui.components.SectionLabel
 @Composable
 fun SettingsScreen(
     email: String?,
+    sortOrder: SortOrder,
+    onSortOrderChange: (SortOrder) -> Unit,
     themeChoice: ThemeChoice,
     onThemeChoiceChange: (ThemeChoice) -> Unit,
     onSignOut: () -> Unit,
@@ -56,6 +60,8 @@ fun SettingsScreen(
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // the sections together are taller than a small phone screen
+                .verticalScroll(rememberScrollState())
         ) {
             SectionLabel(R.string.settings_account)
             Column(
@@ -78,13 +84,16 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.sign_out))
             }
+            SectionLabel(R.string.settings_sort_by)
+            for (order in SortOrder.entries) {
+                RadioRow(order.label, selected = order == sortOrder, onClick = { onSortOrderChange(order) })
+            }
             SectionLabel(R.string.settings_theme)
             for (choice in ThemeChoice.entries) {
                 RadioRow(choice.label, selected = choice == themeChoice, onClick = { onThemeChoiceChange(choice) })
             }
             SectionLabel(R.string.settings_coming_later)
             // one row per setting that is coming, so later sessions have a home to fill in
-            SettingRow(R.string.settings_sort_order, 10)
             SettingRow(R.string.settings_reminders, 11)
         }
     }

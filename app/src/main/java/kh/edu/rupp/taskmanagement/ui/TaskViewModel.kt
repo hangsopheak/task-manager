@@ -13,6 +13,7 @@ import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
@@ -30,6 +31,9 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // what Settings shows as chosen; DataStore keeps the real value
+    var sortOrder by mutableStateOf(SortOrder.TITLE)
+        private set
+
     var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
         private set
 
@@ -46,14 +50,17 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // the only place that shows a list: every change to the table arrives here
         viewModelScope.launch {
-            repository.observeTasks().collect { tasks ->
-                lastNumber = maxOf(lastNumber, highestNumber(tasks))
-                // an empty table before the first answer only means nothing was saved yet
-                if (tasks.isNotEmpty() || synced) {
-                    // the server keeps tasks in the order they came, so the newest would be last
-                    show(tasks.sortedByDescending { idNumber(it) })
+            // a new list or a new sort order, and either one draws the list again
+            repository.observeTasks()
+                .combine(prefs.sortOrder) { tasks, order -> sorted(tasks, order) }
+                .collect { tasks ->
+                    lastNumber = maxOf(lastNumber, highestNumber(tasks))
+                    // an empty table before the first answer only means nothing was saved yet
+                    if (tasks.isNotEmpty() || synced) show(tasks)
                 }
-            }
+        }
+        viewModelScope.launch {
+            prefs.sortOrder.collect { sortOrder = it }
         }
         viewModelScope.launch {
             prefs.themeChoice.collect { themeChoice = it }
@@ -163,6 +170,10 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun changeSortOrder(order: SortOrder) {
+        viewModelScope.launch { prefs.setSortOrder(order) }
+    }
+
     fun changeThemeChoice(choice: ThemeChoice) {
         viewModelScope.launch { prefs.setThemeChoice(choice) }
     }
@@ -174,6 +185,14 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     private fun show(tasks: List<Task>) {
         uiState = if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
     }
+
+    private fun sorted(tasks: List<Task>, order: SortOrder): List<Task> =
+        when (order) {
+            SortOrder.DUE_DATE -> tasks.sortedBy { it.dueDate }
+            // HIGH is the last priority in the enum, so the highest comes first
+            SortOrder.PRIORITY -> tasks.sortedByDescending { it.priority }
+            SortOrder.TITLE -> tasks.sortedBy { it.title.lowercase() }
+        }
 
     private fun highestNumber(tasks: List<Task>): Int =
         tasks.maxOfOrNull { idNumber(it) } ?: 0
