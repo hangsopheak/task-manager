@@ -23,11 +23,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kh.edu.rupp.taskmanagement.R
+import kh.edu.rupp.taskmanagement.ui.components.RadioRow
+import kh.edu.rupp.taskmanagement.ui.components.SectionLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     email: String?,
+    themeChoice: ThemeChoice,
+    onThemeChoiceChange: (ThemeChoice) -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -74,23 +78,16 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.sign_out))
             }
+            SectionLabel(R.string.settings_theme)
+            for (choice in ThemeChoice.entries) {
+                RadioRow(choice.label, selected = choice == themeChoice, onClick = { onThemeChoiceChange(choice) })
+            }
             SectionLabel(R.string.settings_coming_later)
             // one row per setting that is coming, so later sessions have a home to fill in
             SettingRow(R.string.settings_sort_order, 10)
-            SettingRow(R.string.settings_theme, 10)
             SettingRow(R.string.settings_reminders, 11)
         }
     }
-}
-
-@Composable
-private fun SectionLabel(text: Int) {
-    Text(
-        stringResource(text).uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
-    )
 }
 
 @Composable
