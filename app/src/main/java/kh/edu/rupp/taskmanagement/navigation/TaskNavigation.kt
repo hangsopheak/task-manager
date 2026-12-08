@@ -142,6 +142,7 @@ fun TaskNavigation() {
                     onSortOrderChange = { taskViewModel.changeSortOrder(it) },
                     themeChoice = taskViewModel.themeChoice,
                     onThemeChoiceChange = { taskViewModel.changeThemeChoice(it) },
+                    onExport = { taskViewModel.exportTasks() },
                     onSignOut = {
                         loginViewModel.signOut()
                         // two calls in one click, so the display never sees an empty stack

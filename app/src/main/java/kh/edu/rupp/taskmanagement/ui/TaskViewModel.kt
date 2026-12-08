@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.TaskRepository
+import kh.edu.rupp.taskmanagement.data.export.TaskExporter
 import kh.edu.rupp.taskmanagement.data.local.DatabaseProvider
 import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
 import kh.edu.rupp.taskmanagement.model.Priority
@@ -22,6 +23,7 @@ import java.time.LocalDate
 class TaskViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = TaskRepository(RetrofitClient.api, DatabaseProvider.get(app).taskDao())
     private val prefs = UserPrefs(app)
+    private val exporter = TaskExporter(app)
 
     var uiState by mutableStateOf<TaskUiState>(TaskUiState.Loading)
         private set
@@ -176,6 +178,11 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
 
     fun changeThemeChoice(choice: ThemeChoice) {
         viewModelScope.launch { prefs.setThemeChoice(choice) }
+    }
+
+    // the tasks from Room, in the order the user chose
+    fun exportTasks() {
+        viewModelScope.launch { exporter.export(currentTasks()) }
     }
 
     fun messageShown() {

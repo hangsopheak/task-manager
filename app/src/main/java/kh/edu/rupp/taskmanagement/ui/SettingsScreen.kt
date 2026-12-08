@@ -1,5 +1,6 @@
 package kh.edu.rupp.taskmanagement.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ fun SettingsScreen(
     onSortOrderChange: (SortOrder) -> Unit,
     themeChoice: ThemeChoice,
     onThemeChoiceChange: (ThemeChoice) -> Unit,
+    onExport: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -92,10 +94,31 @@ fun SettingsScreen(
             for (choice in ThemeChoice.entries) {
                 RadioRow(choice.label, selected = choice == themeChoice, onClick = { onThemeChoiceChange(choice) })
             }
+            SectionLabel(R.string.settings_data)
+            ExportRow(onClick = onExport)
             SectionLabel(R.string.settings_coming_later)
             // one row per setting that is coming, so later sessions have a home to fill in
             SettingRow(R.string.settings_reminders, 11)
         }
+    }
+}
+
+@Composable
+private fun ExportRow(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+    ) {
+        Text(stringResource(R.string.export_tasks), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.export_tasks_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
