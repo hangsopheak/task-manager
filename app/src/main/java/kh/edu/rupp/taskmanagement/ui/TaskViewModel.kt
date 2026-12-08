@@ -30,12 +30,16 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     // the highest id number seen in this run, so an id is never handed out twice, even after a delete
     private var lastNumber = 0
 
+    // true while a call to the server is out, so the screen can show that it is waiting
+    var refreshing by mutableStateOf(false)
+        private set
+
     // false until the server has answered once, so Room's first empty list is not read as "no tasks"
     private var synced = false
 
     init {
         watchTasks()
-        load()
+        refresh()
     }
 
     // the only place that shows a list: every change to the table arrives here
@@ -53,22 +57,35 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // the server's list is copied into Room, and the collect above draws it
-    fun load() {
+    fun refresh() {
         viewModelScope.launch {
             // a retry from the error screen shows the spinner again, so the tap has an answer
             if (uiState is TaskUiState.Error) uiState = TaskUiState.Loading
+            refreshing = true
             try {
-                val tasks = repository.getTasks()
-                repository.saveTasks(tasks)
+                val tasks = repository.refresh()
                 synced = true
+                // a refresh that worked makes an old "could not refresh" untrue
+                if (message == R.string.error_refresh) message = null
                 // an empty answer may change nothing in Room, so Room would send no list to draw
                 if (tasks.isEmpty()) show(tasks)
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
-                uiState = TaskUiState.Error(R.string.error_no_connection)
+                failed(R.string.error_no_connection)
             } catch (e: Exception) {
-                uiState = TaskUiState.Error(R.string.error_server)
+                failed(R.string.error_server)
+            } finally {
+                refreshing = false
             }
+        }
+    }
+
+    // saved tasks are still worth seeing, so the error screen is only for an empty table
+    private fun failed(error: Int) {
+        if (uiState is TaskUiState.Success) {
+            message = R.string.error_refresh
+        } else {
+            uiState = TaskUiState.Error(error)
         }
     }
 
@@ -80,30 +97,23 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
 
     fun find(taskId: String?): Task? = currentTasks().firstOrNull { it.id == taskId }
 
+    // no spinner and no reload: the list changes when Room does, and a failed call changes nothing
     fun toggle(task: Task) {
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 repository.updateTask(task.copy(isDone = !task.isDone))
-                load()
             } catch (e: Exception) {
-                // the list comes back as it was, so the user never sees a change that did not happen
-                uiState = before
                 message = R.string.error_save
             }
         }
     }
 
     fun delete(task: Task) {
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 repository.deleteTask(task)
                 message = R.string.task_deleted
             } catch (e: Exception) {
-                uiState = before
                 message = R.string.error_save
             }
         }
@@ -118,9 +128,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         priority: Priority
     ) {
         val old = find(taskId)
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 if (old != null) {
                     val edited = old.copy(
@@ -144,9 +152,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
                     repository.addTask(task)
                 }
                 message = R.string.task_saved
-                load()
             } catch (e: Exception) {
-                uiState = before
                 message = R.string.error_save
             }
         }
