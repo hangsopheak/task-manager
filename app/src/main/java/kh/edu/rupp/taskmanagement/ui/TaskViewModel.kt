@@ -1,12 +1,14 @@
 package kh.edu.rupp.taskmanagement.ui
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.TaskRepository
+import kh.edu.rupp.taskmanagement.data.local.DatabaseProvider
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
@@ -14,8 +16,9 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
 
-class TaskViewModel : ViewModel() {
-    private val repository = TaskRepository(RetrofitClient.api)
+// an AndroidViewModel, because opening the database needs the app's Context
+class TaskViewModel(app: Application) : AndroidViewModel(app) {
+    private val repository = TaskRepository(RetrofitClient.api, DatabaseProvider.get(app).taskDao())
 
     var uiState by mutableStateOf<TaskUiState>(TaskUiState.Loading)
         private set
@@ -27,19 +30,39 @@ class TaskViewModel : ViewModel() {
     // the highest id number seen in this run, so an id is never handed out twice, even after a delete
     private var lastNumber = 0
 
+    // false until the server has answered once, so Room's first empty list is not read as "no tasks"
+    private var synced = false
+
     init {
+        watchTasks()
         load()
     }
 
+    // the only place that shows a list: every change to the table arrives here
+    private fun watchTasks() {
+        viewModelScope.launch {
+            repository.observeTasks().collect { tasks ->
+                lastNumber = maxOf(lastNumber, highestNumber(tasks))
+                // an empty table before the first answer only means nothing was saved yet
+                if (tasks.isNotEmpty() || synced) {
+                    // the server keeps tasks in the order they came, so the newest would be last
+                    show(tasks.sortedByDescending { idNumber(it) })
+                }
+            }
+        }
+    }
+
+    // the server's list is copied into Room, and the collect above draws it
     fun load() {
         viewModelScope.launch {
-            // every call to the server shows the spinner, so the user can see the app is waiting
-            uiState = TaskUiState.Loading
+            // a retry from the error screen shows the spinner again, so the tap has an answer
+            if (uiState is TaskUiState.Error) uiState = TaskUiState.Loading
             try {
-                // the server keeps tasks in the order they came, so the newest would be last
-                val tasks = repository.getTasks().sortedByDescending { idNumber(it) }
-                lastNumber = maxOf(lastNumber, highestNumber(tasks))
-                show(tasks)
+                val tasks = repository.getTasks()
+                repository.saveTasks(tasks)
+                synced = true
+                // an empty answer may change nothing in Room, so Room would send no list to draw
+                if (tasks.isEmpty()) show(tasks)
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
                 uiState = TaskUiState.Error(R.string.error_no_connection)
@@ -79,7 +102,6 @@ class TaskViewModel : ViewModel() {
             try {
                 repository.deleteTask(task)
                 message = R.string.task_deleted
-                load()
             } catch (e: Exception) {
                 uiState = before
                 message = R.string.error_save
