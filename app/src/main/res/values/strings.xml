@@ -73,6 +73,9 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_reminders">Reminders</string>
+    <string name="settings_data">Data</string>
+    <string name="export_tasks">Export tasks</string>
+    <string name="export_tasks_hint">Save tasks.csv in the app\'s own storage</string>
     <string name="settings_account">Account</string>
     <string name="error_no_connection">No connection. Tap Retry.</string>
     <string name="error_server">Server problem. Tap Retry.</string>
