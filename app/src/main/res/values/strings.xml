@@ -75,7 +75,9 @@
     <string name="empty_hint">Tap plus to add one.</string>
     <string name="error_load_title">Could not load tasks</string>
     <string name="retry">Retry</string>
+    <string name="refresh">Refresh</string>
     <string name="error_save">Could not save. Check your connection.</string>
+    <string name="error_refresh">Could not refresh. These are the saved tasks.</string>
     <string name="login_signing_in">Signing in</string>
     <string name="auth_weak_password">Use at least six characters.</string>
     <string name="auth_wrong_credentials">Wrong email or password.</string>

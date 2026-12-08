@@ -17,23 +17,28 @@ class TaskRepository(private val api: TaskApi, private val dao: TaskDao) {
         dao.observeAll().map { rows -> rows.map { it.toTask() } }
 
     // nothing is caught here: a failed call throws, and the caller decides what the user reads
-    suspend fun getTasks(): List<Task> = api.getTasks().map { it.toTask() }
-
-    suspend fun saveTasks(tasks: List<Task>) {
+    suspend fun refresh(): List<Task> {
+        val tasks = api.getTasks().map { it.toTask() }
         dao.upsertAll(tasks.map { it.toEntity() })
+        // a task gone from the server is gone from the table too, so the two lists match
+        if (tasks.isEmpty()) dao.deleteAll() else dao.deleteMissing(tasks.map { it.id })
+        return tasks
     }
 
+    // the server first, so a failed call leaves the table as it was
     suspend fun addTask(task: Task) {
         api.addTask(task.toDto())
+        dao.upsert(task.toEntity())
     }
 
     suspend fun updateTask(task: Task) {
         api.updateTask(task.id, task.toDto())
+        dao.upsert(task.toEntity())
     }
 
     suspend fun deleteTask(task: Task) {
         api.deleteTask(task.id)
-        // copying the server's list only adds and replaces rows, so a delete must reach Room too
+        // the row goes now, not at the next refresh
         dao.delete(task.toEntity())
     }
 }

@@ -15,6 +15,15 @@ interface TaskDao {
     @Upsert
     suspend fun upsertAll(tasks: List<TaskEntity>)
 
+    @Upsert
+    suspend fun upsert(task: TaskEntity)
+
     @Delete
     suspend fun delete(task: TaskEntity)
+
+    @Query("DELETE FROM tasks WHERE id NOT IN (:ids)")
+    suspend fun deleteMissing(ids: List<String>)
+
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAll()
 }
