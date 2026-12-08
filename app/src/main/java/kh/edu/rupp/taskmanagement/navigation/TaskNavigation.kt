@@ -138,6 +138,8 @@ fun TaskNavigation() {
             entry<Settings>(metadata = CHILD_SLIDE) {
                 SettingsScreen(
                     email = loginViewModel.email,
+                    themeChoice = taskViewModel.themeChoice,
+                    onThemeChoiceChange = { taskViewModel.changeThemeChoice(it) },
                     onSignOut = {
                         loginViewModel.signOut()
                         // two calls in one click, so the display never sees an empty stack

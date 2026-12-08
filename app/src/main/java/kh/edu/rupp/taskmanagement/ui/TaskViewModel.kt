@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.TaskRepository
 import kh.edu.rupp.taskmanagement.data.local.DatabaseProvider
+import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
@@ -19,12 +20,17 @@ import java.time.LocalDate
 // an AndroidViewModel, because opening the database needs the app's Context
 class TaskViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = TaskRepository(RetrofitClient.api, DatabaseProvider.get(app).taskDao())
+    private val prefs = UserPrefs(app)
 
     var uiState by mutableStateOf<TaskUiState>(TaskUiState.Loading)
         private set
 
     // the one sentence to show the user, kept as a string id so it can be translated
     var message by mutableStateOf<Int?>(null)
+        private set
+
+    // what Settings shows as chosen; DataStore keeps the real value
+    var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
         private set
 
     // the highest id number seen in this run, so an id is never handed out twice, even after a delete
@@ -39,6 +45,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         watchTasks()
+        watchPrefs()
         refresh()
     }
 
@@ -53,6 +60,13 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
                     show(tasks.sortedByDescending { idNumber(it) })
                 }
             }
+        }
+    }
+
+    // the theme choice comes from DataStore
+    private fun watchPrefs() {
+        viewModelScope.launch {
+            prefs.themeChoice.collect { themeChoice = it }
         }
     }
 
@@ -156,6 +170,10 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
                 message = R.string.error_save
             }
         }
+    }
+
+    fun changeThemeChoice(choice: ThemeChoice) {
+        viewModelScope.launch { prefs.setThemeChoice(choice) }
     }
 
     fun messageShown() {

@@ -66,6 +66,9 @@
     <string name="settings_from_session">Session %1$d</string>
     <string name="settings_sort_order">Sort order</string>
     <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_account">Account</string>
     <string name="error_no_connection">No connection. Tap Retry.</string>
