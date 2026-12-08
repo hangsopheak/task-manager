@@ -143,6 +143,8 @@ fun TaskNavigation() {
                     themeChoice = taskViewModel.themeChoice,
                     onThemeChoiceChange = { taskViewModel.changeThemeChoice(it) },
                     onExport = { taskViewModel.exportTasks() },
+                    message = if (backStack.lastOrNull() == Settings) taskViewModel.message else null,
+                    onMessageShown = { taskViewModel.messageShown() },
                     onSignOut = {
                         loginViewModel.signOut()
                         // two calls in one click, so the display never sees an empty stack
