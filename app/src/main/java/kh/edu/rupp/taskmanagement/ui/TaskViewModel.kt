@@ -182,7 +182,14 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
 
     // the tasks from Room, in the order the user chose
     fun exportTasks() {
-        viewModelScope.launch { exporter.export(currentTasks()) }
+        viewModelScope.launch {
+            try {
+                exporter.export(currentTasks())
+                message = R.string.export_saved
+            } catch (e: Exception) {
+                message = R.string.error_export
+            }
+        }
     }
 
     fun messageShown() {

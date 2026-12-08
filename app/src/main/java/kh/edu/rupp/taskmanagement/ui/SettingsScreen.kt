@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kh.edu.rupp.taskmanagement.R
+import kh.edu.rupp.taskmanagement.ui.components.MessageBar
 import kh.edu.rupp.taskmanagement.ui.components.RadioRow
 import kh.edu.rupp.taskmanagement.ui.components.SectionLabel
 
@@ -38,6 +40,8 @@ fun SettingsScreen(
     themeChoice: ThemeChoice,
     onThemeChoiceChange: (ThemeChoice) -> Unit,
     onExport: () -> Unit,
+    message: Int?,
+    onMessageShown: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -56,7 +60,8 @@ fun SettingsScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { MessageBar(message, onDismiss = onMessageShown) }
     ) { innerPadding ->
         Column(
             Modifier
@@ -105,19 +110,31 @@ fun SettingsScreen(
 
 @Composable
 private fun ExportRow(onClick: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(72.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.export_tasks), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            stringResource(R.string.export_tasks_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(stringResource(R.string.export_tasks), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.export_tasks_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // the row's text already says what it does, so the icon needs no description
+        Icon(
+            painterResource(R.drawable.ic_download),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp)
         )
     }
 }
