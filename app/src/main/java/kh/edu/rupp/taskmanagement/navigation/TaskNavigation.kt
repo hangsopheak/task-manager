@@ -138,6 +138,8 @@ fun TaskNavigation() {
             entry<Settings>(metadata = CHILD_SLIDE) {
                 SettingsScreen(
                     email = loginViewModel.email,
+                    sortOrder = taskViewModel.sortOrder,
+                    onSortOrderChange = { taskViewModel.changeSortOrder(it) },
                     themeChoice = taskViewModel.themeChoice,
                     onThemeChoiceChange = { taskViewModel.changeThemeChoice(it) },
                     onSignOut = {

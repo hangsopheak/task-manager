@@ -30,6 +30,9 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // what Settings shows as chosen; DataStore keeps the real value
+    var sortOrder by mutableStateOf(SortOrder.TITLE)
+        private set
+
     var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
         private set
 
@@ -40,6 +43,9 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     var refreshing by mutableStateOf(false)
         private set
 
+    // the newest list Room sent, in no particular order
+    private var savedTasks = emptyList<Task>()
+
     // false until the server has answered once, so Room's first empty list is not read as "no tasks"
     private var synced = false
 
@@ -49,22 +55,25 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    // the only place that shows a list: every change to the table arrives here
+    // the only place the list comes from: every change to the table arrives here
     private fun watchTasks() {
         viewModelScope.launch {
             repository.observeTasks().collect { tasks ->
                 lastNumber = maxOf(lastNumber, highestNumber(tasks))
-                // an empty table before the first answer only means nothing was saved yet
-                if (tasks.isNotEmpty() || synced) {
-                    // the server keeps tasks in the order they came, so the newest would be last
-                    show(tasks.sortedByDescending { idNumber(it) })
-                }
+                savedTasks = tasks
+                show()
             }
         }
     }
 
-    // the theme choice comes from DataStore
+    // a new sort order draws the list again, a new theme only changes the colours
     private fun watchPrefs() {
+        viewModelScope.launch {
+            prefs.sortOrder.collect {
+                sortOrder = it
+                show()
+            }
+        }
         viewModelScope.launch {
             prefs.themeChoice.collect { themeChoice = it }
         }
@@ -77,12 +86,12 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
             if (uiState is TaskUiState.Error) uiState = TaskUiState.Loading
             refreshing = true
             try {
-                val tasks = repository.refresh()
+                repository.refresh()
                 synced = true
                 // a refresh that worked makes an old "could not refresh" untrue
                 if (message == R.string.error_refresh) message = null
-                // an empty answer may change nothing in Room, so Room would send no list to draw
-                if (tasks.isEmpty()) show(tasks)
+                // an empty answer may change nothing in Room, so draw the list here as well
+                show()
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
                 failed(R.string.error_no_connection)
@@ -172,6 +181,10 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun changeSortOrder(order: SortOrder) {
+        viewModelScope.launch { prefs.setSortOrder(order) }
+    }
+
     fun changeThemeChoice(choice: ThemeChoice) {
         viewModelScope.launch { prefs.setThemeChoice(choice) }
     }
@@ -180,9 +193,21 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         message = null
     }
 
-    private fun show(tasks: List<Task>) {
+    // the one place that draws the list: Room's tasks, in the order the user chose
+    private fun show() {
+        // an empty table before the first answer only means nothing was saved yet
+        if (savedTasks.isEmpty() && !synced) return
+        val tasks = sorted(savedTasks, sortOrder)
         uiState = if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
     }
+
+    private fun sorted(tasks: List<Task>, order: SortOrder): List<Task> =
+        when (order) {
+            SortOrder.DUE_DATE -> tasks.sortedBy { it.dueDate }
+            // HIGH is the last priority in the enum, so the highest comes first
+            SortOrder.PRIORITY -> tasks.sortedByDescending { it.priority }
+            SortOrder.TITLE -> tasks.sortedBy { it.title.lowercase() }
+        }
 
     private fun highestNumber(tasks: List<Task>): Int =
         tasks.maxOfOrNull { idNumber(it) } ?: 0
