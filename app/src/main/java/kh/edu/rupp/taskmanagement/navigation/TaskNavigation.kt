@@ -76,9 +76,11 @@ fun TaskNavigation() {
                 AppScaffold(TopLevelDestination.TASKS, onSelectTab = { selectTab(backStack, it) }) {
                     TaskListScreen(
                         uiState = taskViewModel.uiState,
-                        onRetry = { taskViewModel.load() },
+                        onRetry = { taskViewModel.refresh() },
                         onToggle = { taskViewModel.toggle(it) },
                         onAdd = { backStack.add(AddTask) },
+                        onRefresh = { taskViewModel.refresh() },
+                        refreshing = taskViewModel.refreshing,
                         onTaskClick = { taskId -> openTask(backStack, taskId) },
                         onOpenSettings = { backStack.add(Settings) },
                         // only the screen on top shows the message, so two panes never show it twice
@@ -93,7 +95,7 @@ fun TaskNavigation() {
                 if (state is TaskUiState.Loading) {
                     LoadingView()
                 } else if (state is TaskUiState.Error) {
-                    ErrorView(state.message, onRetry = { taskViewModel.load() })
+                    ErrorView(state.message, onRetry = { taskViewModel.refresh() })
                 } else if (task != null) {
                     TaskDetailScreen(
                         task = task,
@@ -118,7 +120,7 @@ fun TaskNavigation() {
                 AppScaffold(TopLevelDestination.CALENDAR, onSelectTab = { selectTab(backStack, it) }) {
                     CalendarScreen(
                         uiState = taskViewModel.uiState,
-                        onRetry = { taskViewModel.load() },
+                        onRetry = { taskViewModel.refresh() },
                         onToggle = { taskViewModel.toggle(it) },
                         onTaskClick = { taskId -> openTask(backStack, taskId) },
                         // a task opened from here comes back here after a delete
@@ -129,13 +131,20 @@ fun TaskNavigation() {
             }
             entry<Stats> {
                 AppScaffold(TopLevelDestination.STATS, onSelectTab = { selectTab(backStack, it) }) {
-                    StatsScreen(taskViewModel.uiState, onRetry = { taskViewModel.load() })
+                    StatsScreen(taskViewModel.uiState, onRetry = { taskViewModel.refresh() })
                 }
             }
             // a child of Tasks, not a tab: it is not drawn in AppScaffold, so it covers the bar
             entry<Settings>(metadata = CHILD_SLIDE) {
                 SettingsScreen(
                     email = loginViewModel.email,
+                    sortOrder = taskViewModel.sortOrder,
+                    onSortOrderChange = { taskViewModel.changeSortOrder(it) },
+                    themeChoice = taskViewModel.themeChoice,
+                    onThemeChoiceChange = { taskViewModel.changeThemeChoice(it) },
+                    onExport = { taskViewModel.exportTasks() },
+                    message = if (backStack.lastOrNull() == Settings) taskViewModel.message else null,
+                    onMessageShown = { taskViewModel.messageShown() },
                     onSignOut = {
                         loginViewModel.signOut()
                         // two calls in one click, so the display never sees an empty stack
@@ -151,7 +160,7 @@ fun TaskNavigation() {
                 if (state is TaskUiState.Loading) {
                     LoadingView()
                 } else if (state is TaskUiState.Error) {
-                    ErrorView(state.message, onRetry = { taskViewModel.load() })
+                    ErrorView(state.message, onRetry = { taskViewModel.refresh() })
                 } else {
                     TaskFormScreen(
                         task = null,
@@ -174,7 +183,7 @@ fun TaskNavigation() {
                 if (state is TaskUiState.Loading) {
                     LoadingView()
                 } else if (state is TaskUiState.Error) {
-                    ErrorView(state.message, onRetry = { taskViewModel.load() })
+                    ErrorView(state.message, onRetry = { taskViewModel.refresh() })
                 } else if (task != null) {
                     // the task being edited keeps its own title, so leave it out of the list
                     TaskFormScreen(

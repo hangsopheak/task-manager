@@ -1,21 +1,29 @@
 package kh.edu.rupp.taskmanagement.ui
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.TaskRepository
+import kh.edu.rupp.taskmanagement.data.export.TaskExporter
+import kh.edu.rupp.taskmanagement.data.local.DatabaseProvider
+import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
 
-class TaskViewModel : ViewModel() {
-    private val repository = TaskRepository(RetrofitClient.api)
+// an AndroidViewModel, because opening the database needs the app's Context
+class TaskViewModel(app: Application) : AndroidViewModel(app) {
+    private val repository = TaskRepository(RetrofitClient.api, DatabaseProvider.get(app).taskDao())
+    private val prefs = UserPrefs(app)
+    private val exporter = TaskExporter(app)
 
     var uiState by mutableStateOf<TaskUiState>(TaskUiState.Loading)
         private set
@@ -24,28 +32,74 @@ class TaskViewModel : ViewModel() {
     var message by mutableStateOf<Int?>(null)
         private set
 
+    // what Settings shows as chosen; DataStore keeps the real value
+    var sortOrder by mutableStateOf(SortOrder.TITLE)
+        private set
+
+    var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
+        private set
+
     // the highest id number seen in this run, so an id is never handed out twice, even after a delete
     private var lastNumber = 0
 
+    // true while a call to the server is out, so the screen can show that it is waiting
+    var refreshing by mutableStateOf(false)
+        private set
+
+    // false until the server has answered once, so Room's first empty list is not read as "no tasks"
+    private var synced = false
+
     init {
-        load()
+        // the only place that shows a list: every change to the table arrives here
+        viewModelScope.launch {
+            // a new list or a new sort order, and either one draws the list again
+            repository.observeTasks()
+                .combine(prefs.sortOrder) { tasks, order -> sorted(tasks, order) }
+                .collect { tasks ->
+                    lastNumber = maxOf(lastNumber, highestNumber(tasks))
+                    // an empty table before the first answer only means nothing was saved yet
+                    if (tasks.isNotEmpty() || synced) show(tasks)
+                }
+        }
+        viewModelScope.launch {
+            prefs.sortOrder.collect { sortOrder = it }
+        }
+        viewModelScope.launch {
+            prefs.themeChoice.collect { themeChoice = it }
+        }
+        refresh()
     }
 
-    fun load() {
+    // the server's list is copied into Room, and the collect above draws it
+    fun refresh() {
         viewModelScope.launch {
-            // every call to the server shows the spinner, so the user can see the app is waiting
-            uiState = TaskUiState.Loading
+            // a retry from the error screen shows the spinner again, so the tap has an answer
+            if (uiState is TaskUiState.Error) uiState = TaskUiState.Loading
+            refreshing = true
             try {
-                // the server keeps tasks in the order they came, so the newest would be last
-                val tasks = repository.getTasks().sortedByDescending { idNumber(it) }
-                lastNumber = maxOf(lastNumber, highestNumber(tasks))
-                show(tasks)
+                val tasks = repository.refresh()
+                synced = true
+                // a refresh that worked makes an old "could not refresh" untrue
+                if (message == R.string.error_refresh) message = null
+                // an empty answer may change nothing in Room, so Room would send no list to draw
+                if (tasks.isEmpty()) show(tasks)
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
-                uiState = TaskUiState.Error(R.string.error_no_connection)
+                failed(R.string.error_no_connection)
             } catch (e: Exception) {
-                uiState = TaskUiState.Error(R.string.error_server)
+                failed(R.string.error_server)
+            } finally {
+                refreshing = false
             }
+        }
+    }
+
+    // saved tasks are still worth seeing, so the error screen is only for an empty table
+    private fun failed(error: Int) {
+        if (uiState is TaskUiState.Success) {
+            message = R.string.error_refresh
+        } else {
+            uiState = TaskUiState.Error(error)
         }
     }
 
@@ -57,31 +111,23 @@ class TaskViewModel : ViewModel() {
 
     fun find(taskId: String?): Task? = currentTasks().firstOrNull { it.id == taskId }
 
+    // no spinner and no reload: the list changes when Room does, and a failed call changes nothing
     fun toggle(task: Task) {
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 repository.updateTask(task.copy(isDone = !task.isDone))
-                load()
             } catch (e: Exception) {
-                // the list comes back as it was, so the user never sees a change that did not happen
-                uiState = before
                 message = R.string.error_save
             }
         }
     }
 
     fun delete(task: Task) {
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 repository.deleteTask(task)
                 message = R.string.task_deleted
-                load()
             } catch (e: Exception) {
-                uiState = before
                 message = R.string.error_save
             }
         }
@@ -96,9 +142,7 @@ class TaskViewModel : ViewModel() {
         priority: Priority
     ) {
         val old = find(taskId)
-        val before = uiState
         viewModelScope.launch {
-            uiState = TaskUiState.Loading
             try {
                 if (old != null) {
                     val edited = old.copy(
@@ -122,10 +166,28 @@ class TaskViewModel : ViewModel() {
                     repository.addTask(task)
                 }
                 message = R.string.task_saved
-                load()
             } catch (e: Exception) {
-                uiState = before
                 message = R.string.error_save
+            }
+        }
+    }
+
+    fun changeSortOrder(order: SortOrder) {
+        viewModelScope.launch { prefs.setSortOrder(order) }
+    }
+
+    fun changeThemeChoice(choice: ThemeChoice) {
+        viewModelScope.launch { prefs.setThemeChoice(choice) }
+    }
+
+    // the tasks from Room, in the order the user chose
+    fun exportTasks() {
+        viewModelScope.launch {
+            try {
+                exporter.export(currentTasks())
+                message = R.string.export_saved
+            } catch (e: Exception) {
+                message = R.string.error_export
             }
         }
     }
@@ -137,6 +199,14 @@ class TaskViewModel : ViewModel() {
     private fun show(tasks: List<Task>) {
         uiState = if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
     }
+
+    private fun sorted(tasks: List<Task>, order: SortOrder): List<Task> =
+        when (order) {
+            SortOrder.DUE_DATE -> tasks.sortedBy { it.dueDate }
+            // HIGH is the last priority in the enum, so the highest comes first
+            SortOrder.PRIORITY -> tasks.sortedByDescending { it.priority }
+            SortOrder.TITLE -> tasks.sortedBy { it.title.lowercase() }
+        }
 
     private fun highestNumber(tasks: List<Task>): Int =
         tasks.maxOfOrNull { idNumber(it) } ?: 0

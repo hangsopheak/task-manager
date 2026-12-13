@@ -1,5 +1,6 @@
 package kh.edu.rupp.taskmanagement.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -23,11 +27,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kh.edu.rupp.taskmanagement.R
+import kh.edu.rupp.taskmanagement.ui.components.MessageBar
+import kh.edu.rupp.taskmanagement.ui.components.RadioRow
+import kh.edu.rupp.taskmanagement.ui.components.SectionLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     email: String?,
+    sortOrder: SortOrder,
+    onSortOrderChange: (SortOrder) -> Unit,
+    themeChoice: ThemeChoice,
+    onThemeChoiceChange: (ThemeChoice) -> Unit,
+    onExport: () -> Unit,
+    message: Int?,
+    onMessageShown: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -46,12 +60,15 @@ fun SettingsScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { MessageBar(message, onDismiss = onMessageShown) }
     ) { innerPadding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // the sections together are taller than a small phone screen
+                .verticalScroll(rememberScrollState())
         ) {
             SectionLabel(R.string.settings_account)
             Column(
@@ -74,23 +91,52 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.sign_out))
             }
+            SectionLabel(R.string.settings_sort_by)
+            for (order in SortOrder.entries) {
+                RadioRow(order.label, selected = order == sortOrder, onClick = { onSortOrderChange(order) })
+            }
+            SectionLabel(R.string.settings_theme)
+            for (choice in ThemeChoice.entries) {
+                RadioRow(choice.label, selected = choice == themeChoice, onClick = { onThemeChoiceChange(choice) })
+            }
+            SectionLabel(R.string.settings_data)
+            ExportRow(onClick = onExport)
             SectionLabel(R.string.settings_coming_later)
             // one row per setting that is coming, so later sessions have a home to fill in
-            SettingRow(R.string.settings_sort_order, 10)
-            SettingRow(R.string.settings_theme, 10)
             SettingRow(R.string.settings_reminders, 11)
         }
     }
 }
 
 @Composable
-private fun SectionLabel(text: Int) {
-    Text(
-        stringResource(text).uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
-    )
+private fun ExportRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(stringResource(R.string.export_tasks), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.export_tasks_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // the row's text already says what it does, so the icon needs no description
+        Icon(
+            painterResource(R.drawable.ic_download),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp)
+        )
+    }
 }
 
 @Composable
