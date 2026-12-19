@@ -14,7 +14,6 @@ import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
 import kh.edu.rupp.taskmanagement.model.Priority
 import kh.edu.rupp.taskmanagement.model.Task
 import kh.edu.rupp.taskmanagement.network.RetrofitClient
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
@@ -46,28 +45,40 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     var refreshing by mutableStateOf(false)
         private set
 
+    // the newest list Room sent, in no particular order
+    private var savedTasks = emptyList<Task>()
+
     // false until the server has answered once, so Room's first empty list is not read as "no tasks"
     private var synced = false
 
     init {
-        // the only place that shows a list: every change to the table arrives here
+        watchTasks()
+        watchPrefs()
+        refresh()
+    }
+
+    // the only place the list comes from: every change to the table arrives here
+    private fun watchTasks() {
         viewModelScope.launch {
-            // a new list or a new sort order, and either one draws the list again
-            repository.observeTasks()
-                .combine(prefs.sortOrder) { tasks, order -> sorted(tasks, order) }
-                .collect { tasks ->
-                    lastNumber = maxOf(lastNumber, highestNumber(tasks))
-                    // an empty table before the first answer only means nothing was saved yet
-                    if (tasks.isNotEmpty() || synced) show(tasks)
-                }
+            repository.observeTasks().collect { tasks ->
+                lastNumber = maxOf(lastNumber, highestNumber(tasks))
+                savedTasks = tasks
+                show()
+            }
         }
+    }
+
+    // a new sort order draws the list again, a new theme only changes the colours
+    private fun watchPrefs() {
         viewModelScope.launch {
-            prefs.sortOrder.collect { sortOrder = it }
+            prefs.sortOrder.collect {
+                sortOrder = it
+                show()
+            }
         }
         viewModelScope.launch {
             prefs.themeChoice.collect { themeChoice = it }
         }
-        refresh()
     }
 
     // the server's list is copied into Room, and the collect above draws it
@@ -77,12 +88,12 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
             if (uiState is TaskUiState.Error) uiState = TaskUiState.Loading
             refreshing = true
             try {
-                val tasks = repository.refresh()
+                repository.refresh()
                 synced = true
                 // a refresh that worked makes an old "could not refresh" untrue
                 if (message == R.string.error_refresh) message = null
-                // an empty answer may change nothing in Room, so Room would send no list to draw
-                if (tasks.isEmpty()) show(tasks)
+                // an empty answer may change nothing in Room, so draw the list here as well
+                show()
             } catch (e: IOException) {
                 // no answer came back at all: no network, or the call took too long
                 failed(R.string.error_no_connection)
@@ -196,7 +207,11 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         message = null
     }
 
-    private fun show(tasks: List<Task>) {
+    // the one place that draws the list: Room's tasks, in the order the user chose
+    private fun show() {
+        // an empty table before the first answer only means nothing was saved yet
+        if (savedTasks.isEmpty() && !synced) return
+        val tasks = sorted(savedTasks, sortOrder)
         uiState = if (tasks.isEmpty()) TaskUiState.Empty else TaskUiState.Success(tasks)
     }
 
