@@ -37,7 +37,7 @@ import kh.edu.rupp.taskmanagement.ui.components.LoadingView
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun TaskNavigation() {
+fun TaskNavigation(taskToOpen: String?, onTaskOpened: () -> Unit) {
     // one for the whole activity, so every entry reads the same list and it outlives a rotation
     val taskViewModel: TaskViewModel = viewModel()
     val loginViewModel: LoginViewModel = viewModel()
@@ -49,6 +49,14 @@ fun TaskNavigation() {
     LaunchedEffect(loginViewModel.uiState) {
         if (loginViewModel.uiState == LoginUiState.SignedIn && backStack.lastOrNull() == Login) {
             signIn(backStack)
+        }
+    }
+    // a tapped reminder asks for one task, and the id is cleared so the same reminder can ask again
+    LaunchedEffect(taskToOpen) {
+        if (taskToOpen != null) {
+            // with nobody signed in there is no list to open a task from
+            if (Login !in backStack) openTask(backStack, taskToOpen)
+            onTaskOpened()
         }
     }
     // on a wide window it shows a list entry and a detail entry side by side as one scene
@@ -106,6 +114,7 @@ fun TaskNavigation() {
                             taskViewModel.delete(task)
                             backStack.removeLastOrNull()
                         },
+                        remindersEnabled = taskViewModel.remindersEnabled,
                         message = if (backStack.lastOrNull() == key) taskViewModel.message else null,
                         onMessageShown = { taskViewModel.messageShown() }
                     )
@@ -138,6 +147,8 @@ fun TaskNavigation() {
             entry<Settings>(metadata = CHILD_SLIDE) {
                 SettingsScreen(
                     email = loginViewModel.email,
+                    remindersEnabled = taskViewModel.remindersEnabled,
+                    onRemindersEnabledChange = { taskViewModel.changeRemindersEnabled(it) },
                     sortOrder = taskViewModel.sortOrder,
                     onSortOrderChange = { taskViewModel.changeSortOrder(it) },
                     themeChoice = taskViewModel.themeChoice,

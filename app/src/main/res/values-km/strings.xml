@@ -25,4 +25,20 @@
     <string name="export_tasks_hint">រក្សាទុក tasks.csv ទៅក្នុង Downloads</string>
     <string name="export_saved">បានរក្សាទុក tasks.csv ទៅក្នុង Downloads</string>
     <string name="error_export">មិនអាចនាំចេញកិច្ចការបានទេ។ សូមព្យាយាមម្ដងទៀត។</string>
+    <string name="remind_me">រំលឹកខ្ញុំ</string>
+    <string name="allow_reminders_title">អនុញ្ញាតការរំលឹកឬទេ?</string>
+    <string name="allow_reminders_message">មុខងារ រំលឹកខ្ញុំ ត្រូវការការអនុញ្ញាត ដើម្បីបង្ហាញការជូនដំណឹង។ បើគ្មានការអនុញ្ញាតទេ ការរំលឹកមិនអាចបង្ហាញបានឡើយ។</string>
+    <string name="not_now">ពេលក្រោយ</string>
+    <string name="continue_ask">បន្ត</string>
+    <string name="notifications_off_title">ការជូនដំណឹងត្រូវបានបិទ</string>
+    <string name="notifications_off_message">ការរំលឹកមិនអាចបង្ហាញបានទេ រហូតដល់អ្នកអនុញ្ញាត។</string>
+    <string name="open_settings">បើកការកំណត់</string>
+    <string name="channel_reminders">ការរំលឹកកិច្ចការ</string>
+    <string name="reminder_text">ផុតកំណត់ %1$s។ ចុចដើម្បីបើកកិច្ចការ។</string>
+    <string name="share">ចែករំលែក</string>
+    <string name="share_text">%1$s ផុតកំណត់ %2$s</string>
+    <string name="settings_notifications">ការជូនដំណឹង</string>
+    <string name="settings_reminders">ការរំលឹក</string>
+    <string name="settings_reminders_hint">សម្រាប់កិច្ចការដែលដល់ថ្ងៃកំណត់</string>
+    <string name="reminders_off">ការរំលឹកត្រូវបានបិទនៅក្នុងការកំណត់</string>
 </resources>
