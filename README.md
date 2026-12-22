@@ -19,6 +19,8 @@ git log --oneline s03/prep..s03/final   # any session, same shape
 | `s07/final` | 7 | forms and user input: validation, dialog, the login screen |
 | `s09/prep` | 9 | `s07/final` plus one commit with the networking dependencies, the other exception |
 | `s09/final` | 9 | networking and sign in: Retrofit, a ViewModel with a sealed UI state, Firebase Auth |
+| `s10/final` | 10 | local storage: tasks in Room, settings in DataStore, export to a file |
+| `s11/final` | 11 | permissions, notifications and intents: reminders, share, a push from Firebase |
 | `main` | the latest session | the newest final branch, plus this README |
 
 Each `sNN/prep` is the previous session's final branch, so a session starts where the last one ended.
