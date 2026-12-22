@@ -97,4 +97,12 @@
     <string name="auth_other">Something went wrong. Please try again.</string>
     <string name="settings_signed_in_with">signed in with Firebase</string>
     <string name="sign_out">Sign out</string>
+    <string name="remind_me">Remind me</string>
+    <string name="allow_reminders_title">Allow reminders?</string>
+    <string name="allow_reminders_message">Remind me needs permission to show a notification. Without it the reminder cannot appear.</string>
+    <string name="not_now">Not now</string>
+    <string name="continue_ask">Continue</string>
+    <string name="notifications_off_title">Notifications are off</string>
+    <string name="notifications_off_message">Reminders cannot appear until you allow them.</string>
+    <string name="open_settings">Open settings</string>
 </resources>
