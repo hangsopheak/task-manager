@@ -107,4 +107,6 @@
     <string name="open_settings">Open settings</string>
     <string name="channel_reminders">Task reminders</string>
     <string name="reminder_text">Due %1$s. Tap to open the task.</string>
+    <string name="share">Share</string>
+    <string name="share_text">%1$s, due %2$s</string>
 </resources>
