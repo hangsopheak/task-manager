@@ -106,4 +106,5 @@
     <string name="notifications_off_message">Reminders cannot appear until you allow them.</string>
     <string name="open_settings">Open settings</string>
     <string name="channel_reminders">Task reminders</string>
+    <string name="reminder_text">Due %1$s. Tap to open the task.</string>
 </resources>

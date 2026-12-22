@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.data.sampleTasks
 import kh.edu.rupp.taskmanagement.model.Task
+import kh.edu.rupp.taskmanagement.notifications.TaskReminders
 import kh.edu.rupp.taskmanagement.notifications.hasPermission
 import kh.edu.rupp.taskmanagement.ui.components.ConfirmDeleteDialog
 import kh.edu.rupp.taskmanagement.ui.components.MessageBar
@@ -82,6 +83,11 @@ fun TaskDetailScreen(
         isAllowed = hasPermission(context)
         onPauseOrDispose { }
     }
+    val reminderText = stringResource(R.string.reminder_text, dueDateText(task.dueDate))
+    // the id comes from the task, so a reminder for another task does not replace this one
+    val postReminder = {
+        TaskReminders.show(context, task.id.hashCode(), task.title, reminderText)
+    }
     // called right after a no: true means the app may explain and ask once more, false means never again
     val onDenied = {
         val mayExplain = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
@@ -92,7 +98,7 @@ fun TaskDetailScreen(
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) onDenied()
+        if (granted) postReminder() else onDenied()
     }
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -173,7 +179,9 @@ fun TaskDetailScreen(
             }
             Spacer(Modifier.height(16.dp))
             FilledTonalButton(onClick = {
-                if (!hasPermission(context)) {
+                if (hasPermission(context)) {
+                    postReminder()
+                } else {
                     // asked here, when the user wants a reminder, and never at launch
                     launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
