@@ -33,4 +33,5 @@
     <string name="notifications_off_title">ការជូនដំណឹងត្រូវបានបិទ</string>
     <string name="notifications_off_message">ការរំលឹកមិនអាចបង្ហាញបានទេ រហូតដល់អ្នកអនុញ្ញាត។</string>
     <string name="open_settings">បើកការកំណត់</string>
+    <string name="channel_reminders">ការរំលឹកកិច្ចការ</string>
 </resources>
