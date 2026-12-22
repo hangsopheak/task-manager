@@ -3,11 +3,14 @@ package kh.edu.rupp.taskmanagement.notifications
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import kh.edu.rupp.taskmanagement.MainActivity
 import kh.edu.rupp.taskmanagement.R
 
 private const val CHANNEL_ID = "reminders"
@@ -24,16 +27,31 @@ object TaskReminders {
     }
 
     // the one place a notification is built, and the same id again replaces the one on screen
-    fun show(context: Context, id: Int, title: String, text: String) {
+    fun show(context: Context, id: Int, title: String, text: String, taskId: String?) {
         // Android Studio only trusts a check it can see here, next to notify
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
-            .build()
-        NotificationManagerCompat.from(context).notify(id, notification)
+        if (taskId != null) {
+            builder.setContentIntent(openTaskIntent(context, taskId))
+            // the tap also takes the reminder out of the shade
+            builder.setAutoCancel(true)
+        }
+        NotificationManagerCompat.from(context).notify(id, builder.build())
+    }
+
+    // Android keeps this Intent and sends it when the user taps, even if the app is closed by then
+    private fun openTaskIntent(context: Context, taskId: String): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra("taskId", taskId)
+        // one request code per task, or two reminders would share one Intent and open the same task
+        return PendingIntent.getActivity(
+            context, taskId.hashCode(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
     }
 }
