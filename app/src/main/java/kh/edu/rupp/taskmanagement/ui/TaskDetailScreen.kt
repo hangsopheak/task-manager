@@ -86,7 +86,7 @@ fun TaskDetailScreen(
     val reminderText = stringResource(R.string.reminder_text, dueDateText(task.dueDate))
     // the id comes from the task, so a reminder for another task does not replace this one
     val postReminder = {
-        TaskReminders.show(context, task.id.hashCode(), task.title, reminderText)
+        TaskReminders.show(context, task.id.hashCode(), task.title, reminderText, task.id)
     }
     val shareText = stringResource(R.string.share_text, task.title, dueDateText(task.dueDate))
     // called right after a no: true means the app may explain and ask once more, false means never again
