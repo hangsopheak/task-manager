@@ -105,4 +105,5 @@
     <string name="notifications_off_title">Notifications are off</string>
     <string name="notifications_off_message">Reminders cannot appear until you allow them.</string>
     <string name="open_settings">Open settings</string>
+    <string name="channel_reminders">Task reminders</string>
 </resources>
