@@ -62,8 +62,6 @@
     <string name="calendar_previous">Previous month</string>
     <string name="calendar_next">Next month</string>
     <string name="calendar_nothing_due">Nothing is due on this day.</string>
-    <string name="settings_coming_later">Coming in later sessions</string>
-    <string name="settings_from_session">Session %1$d</string>
     <string name="settings_sort_by">Sort tasks by</string>
     <string name="sort_due_date">Due date</string>
     <string name="sort_priority">Priority</string>
@@ -72,7 +70,9 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_notifications">Notifications</string>
     <string name="settings_reminders">Reminders</string>
+    <string name="settings_reminders_hint">for tasks that are due</string>
     <string name="settings_data">Data</string>
     <string name="export_tasks">Export tasks</string>
     <string name="export_tasks_hint">Save tasks.csv to Downloads</string>
@@ -109,4 +109,5 @@
     <string name="reminder_text">Due %1$s. Tap to open the task.</string>
     <string name="share">Share</string>
     <string name="share_text">%1$s, due %2$s</string>
+    <string name="reminders_off">Reminders are off in Settings</string>
 </resources>
