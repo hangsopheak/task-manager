@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,12 +67,19 @@ fun TaskDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    remindersEnabled: Boolean,
     message: Int?,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // whether the question is on screen belongs to this screen, and it survives a rotation
     var isDeleteAsked by rememberSaveable { mutableStateOf(false) }
+    // the screen's own message, shown in the same bar as the view model's
+    var reminderMessage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // once the switch is on again, "reminders are off" is no longer true
+    LaunchedEffect(remindersEnabled) {
+        if (remindersEnabled) reminderMessage = null
+    }
     var isRationaleShown by rememberSaveable { mutableStateOf(false) }
     // true after a no that Android will not let the app ask about again
     var isDeniedForGood by rememberSaveable { mutableStateOf(false) }
@@ -128,7 +136,13 @@ fun TaskDetailScreen(
                 }
             )
         },
-        snackbarHost = { MessageBar(message, onDismiss = onMessageShown) }
+        snackbarHost = {
+            if (reminderMessage != null) {
+                MessageBar(reminderMessage, onDismiss = { reminderMessage = null })
+            } else {
+                MessageBar(message, onDismiss = onMessageShown)
+            }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -183,7 +197,11 @@ fun TaskDetailScreen(
             }
             Spacer(Modifier.height(16.dp))
             FilledTonalButton(onClick = {
-                if (hasPermission(context)) {
+                reminderMessage = null
+                // the switch is read first, so an app the user has turned off never asks for anything
+                if (!remindersEnabled) {
+                    reminderMessage = R.string.reminders_off
+                } else if (hasPermission(context)) {
                     postReminder()
                 } else {
                     // asked here, when the user wants a reminder, and never at launch
@@ -344,6 +362,7 @@ fun TaskDetailScreenPreview() {
             onBack = {},
             onEdit = {},
             onDelete = {},
+            remindersEnabled = true,
             message = null,
             onMessageShown = {}
         )

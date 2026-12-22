@@ -114,6 +114,7 @@ fun TaskNavigation(taskToOpen: String?, onTaskOpened: () -> Unit) {
                             taskViewModel.delete(task)
                             backStack.removeLastOrNull()
                         },
+                        remindersEnabled = taskViewModel.remindersEnabled,
                         message = if (backStack.lastOrNull() == key) taskViewModel.message else null,
                         onMessageShown = { taskViewModel.messageShown() }
                     )
@@ -146,6 +147,8 @@ fun TaskNavigation(taskToOpen: String?, onTaskOpened: () -> Unit) {
             entry<Settings>(metadata = CHILD_SLIDE) {
                 SettingsScreen(
                     email = loginViewModel.email,
+                    remindersEnabled = taskViewModel.remindersEnabled,
+                    onRemindersEnabledChange = { taskViewModel.changeRemindersEnabled(it) },
                     sortOrder = taskViewModel.sortOrder,
                     onSortOrderChange = { taskViewModel.changeSortOrder(it) },
                     themeChoice = taskViewModel.themeChoice,

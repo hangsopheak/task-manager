@@ -30,11 +30,14 @@ import kh.edu.rupp.taskmanagement.R
 import kh.edu.rupp.taskmanagement.ui.components.MessageBar
 import kh.edu.rupp.taskmanagement.ui.components.RadioRow
 import kh.edu.rupp.taskmanagement.ui.components.SectionLabel
+import kh.edu.rupp.taskmanagement.ui.components.SwitchRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     email: String?,
+    remindersEnabled: Boolean,
+    onRemindersEnabledChange: (Boolean) -> Unit,
     sortOrder: SortOrder,
     onSortOrderChange: (SortOrder) -> Unit,
     themeChoice: ThemeChoice,
@@ -91,6 +94,13 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.sign_out))
             }
+            SectionLabel(R.string.settings_notifications)
+            SwitchRow(
+                R.string.settings_reminders,
+                R.string.settings_reminders_hint,
+                checked = remindersEnabled,
+                onCheckedChange = onRemindersEnabledChange
+            )
             SectionLabel(R.string.settings_sort_by)
             for (order in SortOrder.entries) {
                 RadioRow(order.label, selected = order == sortOrder, onClick = { onSortOrderChange(order) })
@@ -101,9 +111,6 @@ fun SettingsScreen(
             }
             SectionLabel(R.string.settings_data)
             ExportRow(onClick = onExport)
-            SectionLabel(R.string.settings_coming_later)
-            // one row per setting that is coming, so later sessions have a home to fill in
-            SettingRow(R.string.settings_reminders, 11)
         }
     }
 }
@@ -135,29 +142,6 @@ private fun ExportRow(onClick: () -> Unit) {
             painterResource(R.drawable.ic_download),
             contentDescription = null,
             modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun SettingRow(label: Int, session: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            stringResource(R.string.settings_from_session, session),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

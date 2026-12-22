@@ -37,4 +37,8 @@
     <string name="reminder_text">ផុតកំណត់ %1$s។ ចុចដើម្បីបើកកិច្ចការ។</string>
     <string name="share">ចែករំលែក</string>
     <string name="share_text">%1$s ផុតកំណត់ %2$s</string>
+    <string name="settings_notifications">ការជូនដំណឹង</string>
+    <string name="settings_reminders">ការរំលឹក</string>
+    <string name="settings_reminders_hint">សម្រាប់កិច្ចការដែលដល់ថ្ងៃកំណត់</string>
+    <string name="reminders_off">ការរំលឹកត្រូវបានបិទនៅក្នុងការកំណត់</string>
 </resources>

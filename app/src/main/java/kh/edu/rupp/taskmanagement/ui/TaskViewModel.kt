@@ -38,6 +38,9 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
         private set
 
+    var remindersEnabled by mutableStateOf(true)
+        private set
+
     // the highest id number seen in this run, so an id is never handed out twice, even after a delete
     private var lastNumber = 0
 
@@ -78,6 +81,9 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             prefs.themeChoice.collect { themeChoice = it }
+        }
+        viewModelScope.launch {
+            prefs.remindersEnabled.collect { remindersEnabled = it }
         }
     }
 
@@ -189,6 +195,10 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
 
     fun changeThemeChoice(choice: ThemeChoice) {
         viewModelScope.launch { prefs.setThemeChoice(choice) }
+    }
+
+    fun changeRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefs.setRemindersEnabled(enabled) }
     }
 
     // the tasks from Room, in the order the user chose
