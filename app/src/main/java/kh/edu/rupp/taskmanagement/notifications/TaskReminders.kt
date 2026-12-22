@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kh.edu.rupp.taskmanagement.MainActivity
 import kh.edu.rupp.taskmanagement.R
+import kh.edu.rupp.taskmanagement.data.prefs.UserPrefs
+import kotlinx.coroutines.flow.first
 
 private const val CHANNEL_ID = "reminders"
 
@@ -42,6 +44,13 @@ object TaskReminders {
             builder.setAutoCancel(true)
         }
         NotificationManagerCompat.from(context).notify(id, builder.build())
+    }
+
+    // for code with no screen, like the push: it has to read the switch itself
+    suspend fun post(context: Context, id: Int, title: String, text: String, taskId: String?) {
+        if (UserPrefs(context).remindersEnabled.first()) {
+            show(context, id, title, text, taskId)
+        }
     }
 
     // Android keeps this Intent and sends it when the user taps, even if the app is closed by then
