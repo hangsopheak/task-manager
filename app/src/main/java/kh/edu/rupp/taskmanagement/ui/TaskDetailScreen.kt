@@ -88,6 +88,7 @@ fun TaskDetailScreen(
     val postReminder = {
         TaskReminders.show(context, task.id.hashCode(), task.title, reminderText)
     }
+    val shareText = stringResource(R.string.share_text, task.title, dueDateText(task.dueDate))
     // called right after a no: true means the app may explain and ask once more, false means never again
     val onDenied = {
         val mayExplain = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
@@ -117,6 +118,9 @@ fun TaskDetailScreen(
                     }
                 },
                 actions = {
+                    TextButton(onClick = { shareTask(context, shareText) }) {
+                        Text(stringResource(R.string.share))
+                    }
                     TextButton(onClick = onEdit) {
                         Text(stringResource(R.string.edit))
                     }
@@ -274,6 +278,14 @@ private fun NotificationsOffCard(onOpenSettings: () -> Unit) {
             }
         }
     }
+}
+
+// names a job and not an app: Android lists every app that can take plain text
+private fun shareTask(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, null))
 }
 
 // the app cannot turn notifications on itself, so it opens the page where the user can

@@ -35,4 +35,6 @@
     <string name="open_settings">បើកការកំណត់</string>
     <string name="channel_reminders">ការរំលឹកកិច្ចការ</string>
     <string name="reminder_text">ផុតកំណត់ %1$s។ ចុចដើម្បីបើកកិច្ចការ។</string>
+    <string name="share">ចែករំលែក</string>
+    <string name="share_text">%1$s ផុតកំណត់ %2$s</string>
 </resources>
