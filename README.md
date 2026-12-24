@@ -28,5 +28,7 @@ Each `sNN/prep` is the previous session's final branch, so a session starts wher
 Session 8 added no app code: it runs the course API and drives it in Postman.
 See the `task_management_db` repository.
 
+To practise the Session 11 push, follow [TEST-PUSH.md](TEST-PUSH.md).
+
 The plan behind every branch, and the lectures that walk it, live in
 Coursesmith: `courses/mad-1/demo/`.
