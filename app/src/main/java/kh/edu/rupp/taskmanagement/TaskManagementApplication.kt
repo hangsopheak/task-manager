@@ -12,5 +12,8 @@ class TaskManagementApplication : Application() {
         TaskReminders.createChannel(this)
         // onNewToken runs once per install, so the token is logged at every start as well
         FirebaseMessaging.getInstance().token.addOnSuccessListener { Log.d("FCM", it) }
+        // everyone with the app gets the offers, so the server needs no token for them
+        FirebaseMessaging.getInstance().subscribeToTopic("promotions")
+            .addOnSuccessListener { Log.d("FCM", "joined promotions") }
     }
 }
