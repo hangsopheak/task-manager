@@ -1,7 +1,7 @@
 # Send a push from a server
 
 In a real app nobody types a push in the Firebase console. Something happens, and the server sends it.
-Here a small Python script is the server. The app needs no new code.
+Here a small Python script is the server.
 
 ```
 something happens ──> your server ──> Firebase (FCM) ──> the phone
@@ -11,13 +11,13 @@ something happens ──> your server ──> Firebase (FCM) ──> the phone
 
 | | By token | By topic |
 |---|---|---|
-| Who gets it | one device | every device that subscribed |
+| Who gets it | one device | every device whose app joined |
 | Who keeps the list | your server | Firebase |
 | Delivery app | "Your food is on the way" | "Free delivery today" |
 | Bank app | "You received $25 from Dara" | "The app is closed tonight for maintenance" |
 | School app | "Your grade is ready" | "No class tomorrow" |
 
-If the message is about one person, use the token. Any copy of the app can subscribe to a topic, so a topic is not private.
+If the message is about one person, use the token. Any copy of the app can join a topic, so a topic is not private.
 
 ## 1. Set up once
 
@@ -45,8 +45,14 @@ pip install -r requirements.txt
 
 ## 3. Send by topic
 
-1. Run `python send_push.py`, choose **2** and paste the token. The device now follows `promotions`.
-2. Run it again and choose **3**. Type `Free delivery today`. This time it asks for no token.
+The app joins the topic `promotions` by itself each time it starts, in `TaskManagementApplication.kt`:
+
+```kotlin
+FirebaseMessaging.getInstance().subscribeToTopic("promotions")
+```
+
+1. Open the app once. Logcat (filter `FCM`) shows `joined promotions`. Then swipe the app away.
+2. Run `python send_push.py` and choose **2**. Type a title and `Free delivery today`. It asks for no token.
 
 ## It does not work?
 

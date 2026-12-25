@@ -5,6 +5,7 @@ from firebase_admin import credentials, messaging
 
 # the key proves to Firebase that we are the server, so it never goes in Git or in an app
 KEY_FILE = Path(__file__).parent / "service-account.json"
+# the same name that the app joins in TaskManagementApplication.kt
 TOPIC = "promotions"
 
 
@@ -17,22 +18,13 @@ def send_to_token(token, title, body):
     print("Sent:", messaging.send(message))
 
 
-# every device that subscribed: "Free delivery today"
+# every device whose app joined the topic: "Free delivery today"
 def send_to_topic(title, body):
     message = messaging.Message(
         topic=TOPIC,
         notification=messaging.Notification(title=title, body=body),
     )
     print("Sent:", messaging.send(message))
-
-
-# the server can subscribe a device, and an app can do it for itself with subscribeToTopic()
-def subscribe(token):
-    result = messaging.subscribe_to_topic([token], TOPIC)
-    if result.success_count == 1:
-        print("Subscribed to", TOPIC)
-    else:
-        print("Failed:", result.errors[0].reason)
 
 
 def ask(question):
@@ -46,19 +38,16 @@ def main():
     firebase_admin.initialize_app(credentials.Certificate(str(KEY_FILE)))
 
     print("1. Send to one device (token)")
-    print("2. Subscribe a device to the topic")
-    print("3. Send to everyone on the topic")
-    choice = ask("Choose 1, 2 or 3")
+    print("2. Send to everyone on the topic")
+    choice = ask("Choose 1 or 2")
 
     try:
         if choice == "1":
             send_to_token(ask("Token"), ask("Title"), ask("Body"))
         elif choice == "2":
-            subscribe(ask("Token"))
-        elif choice == "3":
             send_to_topic(ask("Title"), ask("Body"))
         else:
-            print("Choose 1, 2 or 3")
+            print("Choose 1 or 2")
     except Exception as error:
         print("Failed:", error)
 
