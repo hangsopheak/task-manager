@@ -29,3 +29,9 @@ render.experimental.xml
 
 # Android Profiling
 *.hprof
+
+# Push demo: the key is a secret
+push-demo/service-account.json
+*firebase-adminsdk*.json
+.venv/
+__pycache__/
