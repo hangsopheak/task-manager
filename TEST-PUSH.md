@@ -25,7 +25,7 @@ Older tutorials use a **registration token** for this. Firebase is replacing it 
 
 1. Run the app from Android Studio.
 2. Open **Logcat** and type `FCM` in the filter.
-3. Copy the last ID after `FCM`. Copy all of it, with no spaces.
+3. Copy the last ID after `FCM`, not the line `joined promotions`. Copy all of it, with no spaces.
 
 ## 2. Write the message
 
